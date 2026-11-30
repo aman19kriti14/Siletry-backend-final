@@ -46,6 +46,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/webhooks/**").permitAll()
                         // Website demo form (rate-limited) and team ops API (guarded by OPS_API_KEY in the controller)
                         .requestMatchers(HttpMethod.POST, "/api/public/leads").permitAll()
+                        // Waiting-room TV screen, guarded by the clinic's secret display code
+                        .requestMatchers(HttpMethod.GET, "/api/public/display/**").permitAll()
                         .requestMatchers("/api/ops/**").permitAll()
                         .requestMatchers("/actuator/health", "/").permitAll()
                         .anyRequest().authenticated())

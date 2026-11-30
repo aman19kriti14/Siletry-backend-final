@@ -12,6 +12,8 @@ public interface ClinicRepository extends JpaRepository<Clinic, Long> {
 
     Optional<Clinic> findByWhatsappNumber(String whatsappNumber);
 
+    Optional<Clinic> findByDisplayCode(String displayCode);
+
     Optional<Clinic> findByWaPhoneNumberId(String waPhoneNumberId);
 
     Optional<Clinic> findByGupshupAppId(String gupshupAppId);

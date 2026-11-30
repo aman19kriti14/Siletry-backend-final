@@ -132,6 +132,15 @@ public class Clinic {
     @Column(name = "gupshup_app_id", unique = true)
     private String gupshupAppId;
 
+    // ----- Waiting-room TV display -----
+    /** Secret code in the public display link (/display/{code}). Null until first asked for. */
+    @Column(name = "display_code", unique = true, length = 32)
+    private String displayCode;
+
+    /** FULL, SHORT ("Ramesh K.") or TOKEN (numbers only). Null = SHORT. */
+    @Column(name = "display_name_mode", length = 10)
+    private String displayNameMode;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -179,6 +188,10 @@ public class Clinic {
     }
 
     public enum Plan { TRIAL, ACTIVE, PAUSED }
+
+    public String displayNameModeOrDefault() {
+        return displayNameMode == null ? "SHORT" : displayNameMode;
+    }
 
     public String displayName() {
         return area == null || area.isBlank() ? name : name + ", " + area;

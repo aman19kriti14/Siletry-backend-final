@@ -44,7 +44,8 @@ public class ClinicController {
                                Boolean botEnabled, Boolean remindersEnabled, LocalTime reminderTime,
                                Boolean followupsEnabled, Boolean queueUpdatesEnabled, String googleReviewLink,
                                Boolean delayAnnouncementsEnabled, Boolean googleReviewsEnabled,
-                               String clinicType, String landmark, List<String> replyLanguages) {}
+                               String clinicType, String landmark, List<String> replyLanguages,
+                               String displayNameMode) {}
 
     public record ConnectWhatsApp(@NotBlank String number) {}
 
@@ -102,6 +103,7 @@ public class ClinicController {
         if (req.clinicType() != null) c.setClinicType(req.clinicType());
         if (req.landmark() != null) c.setLandmark(req.landmark().isBlank() ? null : req.landmark().trim());
         if (req.replyLanguages() != null && !req.replyLanguages().isEmpty()) c.setReplyLanguages(String.join(",", req.replyLanguages()));
+        if (req.displayNameMode() != null) c.setDisplayNameMode(com.siletry.queue.DisplayService.parseMode(req.displayNameMode()));
         return ClinicView.of(c);
     }
 
