@@ -50,29 +50,49 @@ public class BotService {
 	private static final int HOLD_MINUTES = 10;
 	private static final int DEFAULT_STEP_HOURS = 2;
 
+	// English, Roman Hindi ("dikhana hai") and Devanagari, plus a few Kannada words
 	private static final Pattern BOOK = words("book", "booking", "appointment", "appt", "slot", "slots", "available",
-			"availability", "consult", "consultation", "visit", "see the doctor", "see doctor", "meet the doctor");
-	private static final List<String> BOOK_INDIC = List.of("ಬುಕ್", "ಅಪಾಯಿಂಟ್ಮೆಂಟ್", "बुक", "अपॉइंटमेंट", "मिलना");
+			"availability", "consult", "consultation", "visit", "see the doctor", "see doctor", "meet the doctor",
+			"dikhana", "dikhane", "dikhna", "dikhaana", "dikhwana", "milna", "milna hai", "number lagana",
+			"number lagwana", "number lagao", "naam likhwana", "naam likhana", "booking karni", "time chahiye",
+			"बुक", "अपॉइंटमेंट", "दिखाना", "दिखाने", "मिलना", "नंबर लगाना", "नाम लिखवाना");
+	private static final List<String> BOOK_INDIC = List.of("ಬುಕ್", "ಅಪಾಯಿಂಟ್ಮೆಂಟ್", "बुक", "अपॉइंटमेंट", "मिलना",
+			"दिखाना", "दिखाने");
 	private static final Pattern CHECK_IN = words("check in", "checkin", "check-in", "i'm here", "i am here", "im here",
-			"reached", "arrived", "at the clinic", "i'm at the clinic");
-	private static final Pattern FEES = words("fee", "fees", "charge", "charges", "cost", "price", "kitna");
+			"reached", "arrived", "at the clinic", "i'm at the clinic", "aa gaya", "aa gayi", "aa gaye", "aagaya",
+			"pahunch gaya", "pahunch gayi", "pahunch gaye", "pahuch gaya", "pahuch gayi", "clinic pe hoon",
+			"clinic par hoon", "clinic me hoon", "clinic mein hoon", "आ गया", "आ गई", "आ गए", "पहुँच गया",
+			"पहुंच गया", "पहुँच गई", "पहुंच गई", "क्लिनिक पर हूँ", "क्लिनिक पर हूं");
+	private static final Pattern FEES = words("fee", "fees", "charge", "charges", "cost", "price", "kitna", "kitni",
+			"paisa", "paise", "फीस", "कितना", "कितनी", "पैसे");
 	private static final Pattern HOURS = words("timing", "timings", "hours", "open", "opening", "close", "closing",
-			"kab tak");
-	private static final Pattern ADDRESS = words("address", "location", "where is", "directions", "map", "route");
+			"kab tak", "kab se", "kab khulta", "kab khulega", "kab baithte", "samay", "समय", "कब तक", "कब से",
+			"कब खुलता");
+	private static final Pattern ADDRESS = words("address", "location", "where is", "directions", "map", "route",
+			"kahan hai", "kaha hai", "kidhar hai", "pata kya hai", "pata batao", "pata bataiye", "pata bhejo",
+			"पता क्या", "पता बताइए", "पता बताओ", "कहाँ है", "कहां है");
+	private static final Pattern DONT_CANCEL = words("don't cancel", "dont cancel", "do not cancel", "cancel mat",
+			"cancel nahi", "cancel na", "radd mat", "radd nahi", "रद्द मत", "रद्द नहीं", "कैंसल मत");
 	private static final Pattern GREETING = words("hi", "hii", "hello", "hey", "namaste", "namaskara", "namaskar",
-			"good morning", "good afternoon", "good evening", "hlo");
+			"good morning", "good afternoon", "good evening", "hlo", "pranam", "नमस्ते", "नमस्कार", "प्रणाम");
 	private static final Pattern THANKS = words("thank you", "thanks", "thx", "thank u", "dhanyavad", "dhanyavaad",
-			"shukriya");
+			"dhanyawad", "shukriya", "धन्यवाद", "शुक्रिया");
 	private static final Pattern YES = words("yes", "y", "yeah", "yep", "ok", "okay", "confirm", "confirmed", "haan",
-			"ha", "houdu", "sari");
-	private static final Pattern NO = words("no", "nope", "keep", "keep it", "don't cancel", "dont cancel");
-	private static final Pattern CANCEL = words("cancel", "cancel it", "cancel appointment");
-	private static final Pattern CHANGE = words("change", "reschedule", "postpone", "another time", "different time");
-	private static final Pattern TODAY = words("today", "tonight", "aaj", "indu");
-	private static final Pattern TOMORROW = words("tomorrow", "tmrw", "tmr", "kal", "naale", "nale");
-	private static final Pattern MORNING = words("morning", "subah", "belige");
-	private static final Pattern AFTERNOON = words("afternoon", "dopahar", "madhyahna");
-	private static final Pattern EVENING = words("evening", "tonight", "night", "shaam", "sham", "sanje");
+			"ha", "haa", "han", "houdu", "sari", "haan ji", "ha ji", "ji haan", "ji ha", "ji", "ok ji", "theek hai",
+			"thik hai", "sahi hai", "pakka", "हाँ", "हां", "जी", "जी हाँ", "हाँ जी", "ठीक है", "पक्का");
+	private static final Pattern NO = words("no", "nope", "keep", "keep it", "don't cancel", "dont cancel", "nahi",
+			"nahin", "nhi", "mat karo", "rehne do", "rahne do", "नहीं", "मत करो", "रहने दो", "रहने दें");
+	private static final Pattern CANCEL = words("cancel", "cancel it", "cancel appointment", "radd", "radd karo",
+			"nahi aa paunga", "nahi aa paungi", "nahi aaunga", "nahi aaungi", "रद्द", "कैंसल");
+	private static final Pattern CHANGE = words("change", "reschedule", "postpone", "another time", "different time",
+			"badalna", "badal do", "time badlo", "dusra time", "doosra time", "बदलना", "बदल दो", "दूसरा समय");
+	private static final Pattern TODAY = words("today", "tonight", "aaj", "indu", "आज");
+	private static final Pattern TOMORROW = words("tomorrow", "tmrw", "tmr", "kal", "naale", "nale", "कल");
+	private static final Pattern MORNING = words("morning", "subah", "belige", "सुबह");
+	private static final Pattern AFTERNOON = words("afternoon", "dopahar", "madhyahna", "दोपहर");
+	private static final Pattern EVENING = words("evening", "tonight", "night", "shaam", "sham", "sanje", "raat",
+			"शाम", "रात");
+	private static final Map<String, java.time.DayOfWeek> WEEKDAYS = weekdays();
 
 	private final DoctorRepository doctors;
 	private final DoctorSessionRepository sessions;
@@ -106,6 +126,10 @@ public class BotService {
 	}
 
 	public record Turn(Clinic clinic, Patient patient, Conversation conv, String text) {
+		/** Reply language for this patient ("en" or "hi"). */
+		String lang() {
+			return MessageTexts.lang(clinic, patient, conv);
+		}
 	}
 
 	// =====================================================================
@@ -136,9 +160,10 @@ public class BotService {
 			return;
 
 		// 3. Intents
-		if (YES.matcher(lower).matches() && confirmReminder(t))
+		if (isYes(lower) && confirmReminder(t))
 			return;
-		if (CANCEL.matcher(lower).find() || text.equalsIgnoreCase(MessageTexts.BTN_CANCEL)) {
+		if ((CANCEL.matcher(lower).find() && !DONT_CANCEL.matcher(lower).find())
+				|| MessageTexts.isButton(text, MessageTexts.BTN_CANCEL)) {
 			askCancel(t);
 			return;
 		}
@@ -146,11 +171,11 @@ public class BotService {
 			startReschedule(t);
 			return;
 		}
-		if (text.equalsIgnoreCase(MessageTexts.BTN_CHECK_IN) || CHECK_IN.matcher(lower).find()) {
+		if (MessageTexts.isButton(text, MessageTexts.BTN_CHECK_IN) || CHECK_IN.matcher(lower).find()) {
 			checkIn(t, "whatsapp");
 			return;
 		}
-		if (text.equalsIgnoreCase(MessageTexts.BTN_TALK)) {
+		if (MessageTexts.isButton(text, MessageTexts.BTN_TALK)) {
 			handoff(t, "Asked to talk to the clinic");
 			return;
 		}
@@ -166,20 +191,20 @@ public class BotService {
 			replyAddress(t);
 			return;
 		}
-		if (text.equalsIgnoreCase(MessageTexts.BTN_BOOK) || BOOK.matcher(lower).find()
+		if (MessageTexts.isButton(text, MessageTexts.BTN_BOOK) || BOOK.matcher(lower).find()
 				|| BOOK_INDIC.stream().anyMatch(text::contains)
 				|| ((TODAY.matcher(lower).find() || TOMORROW.matcher(lower).find()) && lower.contains("doctor"))) {
 			startBooking(t, "whatsapp", null, null, lower);
 			return;
 		}
 		if (THANKS.matcher(lower).find() && lower.split("\\s+").length <= 5) {
-			reply(t, "You're welcome! Take care.");
+			reply(t, MessageTexts.welcomeBack(t.lang()));
 			resolved(t);
 			return;
 		}
 		if (GREETING.matcher(lower).find() && lower.split("\\s+").length <= 4) {
-			reply(t, MessageTexts.greeting(t.clinic()),
-					List.of(MessageTexts.BTN_BOOK, MessageTexts.BTN_CHECK_IN, MessageTexts.BTN_TALK));
+			reply(t, MessageTexts.greeting(t.lang(), t.clinic()), buttons(t, MessageTexts.BTN_BOOK,
+					MessageTexts.BTN_CHECK_IN, MessageTexts.BTN_TALK));
 			return;
 		}
 
@@ -225,6 +250,8 @@ public class BotService {
 				date = LocalDate.now();
 			else if (TOMORROW.matcher(lower).find())
 				date = LocalDate.now().plusDays(1);
+			else
+				date = weekdayIn(lower, options);
 			if (date == null)
 				return false;
 			offerSlots(t, ctx, d, date, period(lower));
@@ -234,8 +261,9 @@ public class BotService {
 			Doctor d = doctorFromCtx(ctx);
 			if (d == null)
 				return false;
-			if (text.equalsIgnoreCase(MessageTexts.BTN_ANOTHER_DAY) || lower.contains("another day")
-					|| lower.contains("other day")) {
+			if (MessageTexts.isButton(text, MessageTexts.BTN_ANOTHER_DAY) || lower.contains("another day")
+					|| lower.contains("other day") || lower.contains("dusra din") || lower.contains("doosra din")
+					|| text.contains("दूसरा दिन")) {
 				offerDays(t, ctx, d);
 				return true;
 			}
@@ -256,8 +284,9 @@ public class BotService {
 		}
 		case STEP_ASK_REASON -> {
 			clearStep(t.conv());
+			// "Book" words are left out: "bukhar hai, dikhana hai" is a reason, not a new booking
 			boolean isCommand = CANCEL.matcher(lower).find() || CHANGE.matcher(lower).find()
-					|| BOOK.matcher(lower).find() || CHECK_IN.matcher(lower).find();
+					|| CHECK_IN.matcher(lower).find();
 			if (isCommand || text.length() < 2)
 				return false;
 			Object apptId = ctx.get("appointmentId");
@@ -267,25 +296,27 @@ public class BotService {
 					a.setReason(reason);
 				});
 			}
-			reply(t, MessageTexts.reasonNoted());
+			reply(t, MessageTexts.reasonNoted(t.lang()));
 			resolved(t);
 			return true;
 		}
 		case STEP_CONFIRM_CANCEL -> {
 			Object apptId = ctx.get("appointmentId");
-			boolean yes = text.equalsIgnoreCase(MessageTexts.BTN_YES_CANCEL) || YES.matcher(lower).matches()
-					|| CANCEL.matcher(lower).find();
-			boolean no = text.equalsIgnoreCase(MessageTexts.BTN_KEEP) || NO.matcher(lower).find();
+			// "nahi aa paunga" (can't come) is a cancel; "nahi" or "don't cancel" alone keeps it
+			boolean no = MessageTexts.isButton(text, MessageTexts.BTN_KEEP) || DONT_CANCEL.matcher(lower).find()
+					|| (NO.matcher(lower).find() && !CANCEL.matcher(lower).find());
+			boolean yes = !no && (MessageTexts.isButton(text, MessageTexts.BTN_YES_CANCEL) || isYes(lower)
+					|| CANCEL.matcher(lower).find());
 			if (!yes && !no)
 				return false;
 			clearStep(t.conv());
-			if (!no && apptId != null) { // "don't cancel" counts as no
+			if (yes && apptId != null) {
 				Appointment a = booking.cancel(t.clinic().getId(), ((Number) apptId).longValue(),
 						"Cancelled by patient on WhatsApp");
 				Doctor d = doctors.findById(a.getDoctorId()).orElseThrow();
-				reply(t, MessageTexts.cancelled(d, a.getStartAt()));
+				reply(t, MessageTexts.cancelled(t.lang(), d, a.getStartAt()));
 			} else {
-				reply(t, MessageTexts.keptAppointment());
+				reply(t, MessageTexts.keptAppointment(t.lang()));
 			}
 			resolved(t);
 			return true;
@@ -347,7 +378,7 @@ public class BotService {
 		}
 		ctx.put("options", opts);
 		setStep(t.conv(), STEP_PICK_DOCTOR, ctx);
-		reply(t, MessageTexts.pickDoctor(), new ArrayList<>(opts.keySet()));
+		reply(t, MessageTexts.pickDoctor(t.lang()), new ArrayList<>(opts.keySet()));
 	}
 
 	private void continueBookingWithDoctor(Turn t, Map<String, Object> ctx, Doctor d) {
@@ -365,17 +396,18 @@ public class BotService {
 		List<SlotService.DaySummary> days = slots.daySummaries(d, LocalDate.now(), horizon, true).stream()
 				.filter(s -> s.free() > 0).limit(6).toList();
 		if (days.isEmpty()) {
-			reply(t, MessageTexts.noDays(d));
+			reply(t, MessageTexts.noDays(t.lang(), d));
 			markNeedsYou(t, "Wanted to book " + d.shortName() + " but no free slots");
 			clearStep(t.conv());
 			return;
 		}
 		Map<String, String> opts = new LinkedHashMap<>();
-		days.forEach(s -> opts.put(s.label(), s.date().toString()));
+		days.forEach(s -> opts.put(MessageTexts.hi(t.lang()) ? MessageTexts.relativeDay(t.lang(), s.date()) : s.label(),
+				s.date().toString()));
 		ctx.put("options", opts);
 		ctx.put("doctorId", d.getId());
 		setStep(t.conv(), STEP_PICK_DAY, ctx);
-		reply(t, MessageTexts.pickDay(d), new ArrayList<>(opts.keySet()));
+		reply(t, MessageTexts.pickDay(t.lang(), d), new ArrayList<>(opts.keySet()));
 	}
 
 	private void offerSlots(Turn t, Map<String, Object> ctx, Doctor d, LocalDate date, String period) {
@@ -384,7 +416,7 @@ public class BotService {
 		if (!inPeriod.isEmpty())
 			free = inPeriod;
 		if (free.isEmpty()) {
-			reply(t, MessageTexts.noSlotsThatDay(d, Fmt.relativeDay(date)));
+			reply(t, MessageTexts.noSlotsThatDay(t.lang(), d, MessageTexts.relativeDay(t.lang(), date)));
 			offerDays(t, ctx, d);
 			return;
 		}
@@ -406,10 +438,10 @@ public class BotService {
 
 		String until = date.equals(LocalDate.now()) ? lastSessionEnd(d, date) : null;
 		List<String> labels = new ArrayList<>(opts.keySet());
-		String body = MessageTexts.offerSlots(d, Fmt.relativeDay(date), labels.get(0),
+		String body = MessageTexts.offerSlots(t.lang(), d, MessageTexts.relativeDay(t.lang(), date), labels.get(0),
 				labels.size() > 1 ? labels.get(1) : null, until);
 		List<String> buttons = new ArrayList<>(labels);
-		buttons.add(MessageTexts.BTN_ANOTHER_DAY);
+		buttons.add(MessageTexts.btn(t.lang(), MessageTexts.BTN_ANOTHER_DAY));
 		reply(t, body, buttons);
 	}
 
@@ -422,7 +454,7 @@ public class BotService {
 				Appointment a = booking.reschedule(clinicId, ((Number) rescheduleOf).longValue(), start, d.getId(),
 						holder, true);
 				clearStep(t.conv());
-				reply(t, MessageTexts.rescheduled(t.clinic(), d, a.getStartAt()));
+				reply(t, MessageTexts.rescheduled(t.lang(), t.clinic(), d, a.getStartAt()));
 				resolved(t);
 				return;
 			}
@@ -432,19 +464,19 @@ public class BotService {
 					null, BookedBy.SILETRY, (String) ctx.get("source"), true, holder, null, followUpId), true);
 			if (t.patient().getPreferredDoctorId() == null)
 				t.patient().setPreferredDoctorId(d.getId());
-			reply(t, MessageTexts.booked(t.clinic(), d, a.getStartAt()));
+			reply(t, MessageTexts.booked(t.lang(), t.clinic(), d, a.getStartAt()));
 			if (reason == null) {
 				Map<String, Object> next = new LinkedHashMap<>();
 				next.put("appointmentId", a.getId());
 				setStep(t.conv(), STEP_ASK_REASON, next);
-				reply(t, MessageTexts.askReason());
+				reply(t, MessageTexts.askReason(t.lang()));
 			} else {
 				clearStep(t.conv());
 				resolved(t);
 			}
 		} catch (ApiException e) {
 			log.info("Bot booking failed for conv {}: {}", t.conv().getId(), e.getMessage());
-			reply(t, MessageTexts.slotTaken());
+			reply(t, MessageTexts.slotTaken(t.lang()));
 			offerSlots(t, ctx, d, start.toLocalDate(), null);
 		}
 	}
@@ -465,14 +497,14 @@ public class BotService {
 		if (inQueue.isPresent()) {
 			Appointment a = inQueue.get();
 			if (a.getStatus() == AppointmentStatus.IN_CONSULT) {
-				reply(t, "You're being seen now. Please go in if you haven't already.");
+				reply(t, MessageTexts.beingSeenNow(t.lang()));
 			} else {
 				QueueView q = queue.view(clinicId, a.getDoctorId());
 				QueueEntry e = q.waiting().stream().filter(x -> x.appointmentId().equals(a.getId())).findFirst()
 						.orElse(null);
 				int ahead = e == null ? 0 : e.position() - 1;
 				int eta = e == null ? 0 : e.etaMinutes();
-				reply(t, MessageTexts.checkedIn(a.getTokenNumber(), ahead, eta));
+				reply(t, MessageTexts.checkedIn(t.lang(), a.getTokenNumber(), ahead, eta));
 			}
 			return;
 		}
@@ -487,7 +519,7 @@ public class BotService {
 
 		List<Doctor> working = doctorsWorkingNow(clinicId);
 		if (working.isEmpty()) {
-			reply(t, MessageTexts.noDoctorNow(), List.of(MessageTexts.BTN_BOOK));
+			reply(t, MessageTexts.noDoctorNow(t.lang()), buttons(t, MessageTexts.BTN_BOOK));
 			return;
 		}
 		if (working.size() == 1) {
@@ -501,7 +533,7 @@ public class BotService {
 		working.stream().limit(10).forEach(d -> opts.put(d.shortName(), String.valueOf(d.getId())));
 		ctx.put("options", opts);
 		setStep(t.conv(), STEP_PICK_DOCTOR, ctx);
-		reply(t, "Welcome! Which doctor are you here to see?", new ArrayList<>(opts.keySet()));
+		reply(t, MessageTexts.pickDoctorCheckIn(t.lang()), new ArrayList<>(opts.keySet()));
 	}
 
 	private void walkIn(Turn t, Doctor d, String source) {
@@ -522,7 +554,7 @@ public class BotService {
 	private void askCancel(Turn t) {
 		Optional<Appointment> next = nextUpcoming(t);
 		if (next.isEmpty()) {
-			reply(t, MessageTexts.noUpcoming(), List.of(MessageTexts.BTN_BOOK));
+			reply(t, MessageTexts.noUpcoming(t.lang()), buttons(t, MessageTexts.BTN_BOOK));
 			return;
 		}
 		Appointment a = next.get();
@@ -532,14 +564,14 @@ public class BotService {
 		Map<String, Object> ctx = new LinkedHashMap<>();
 		ctx.put("appointmentId", a.getId());
 		setStep(t.conv(), STEP_CONFIRM_CANCEL, ctx);
-		reply(t, MessageTexts.confirmCancel(d, a.getStartAt()),
-				List.of(MessageTexts.BTN_YES_CANCEL, MessageTexts.BTN_KEEP));
+		reply(t, MessageTexts.confirmCancel(t.lang(), d, a.getStartAt()),
+				buttons(t, MessageTexts.BTN_YES_CANCEL, MessageTexts.BTN_KEEP));
 	}
 
 	private void startReschedule(Turn t) {
 		Optional<Appointment> next = nextUpcoming(t);
 		if (next.isEmpty()) {
-			reply(t, MessageTexts.noUpcoming(), List.of(MessageTexts.BTN_BOOK));
+			reply(t, MessageTexts.noUpcoming(t.lang()), buttons(t, MessageTexts.BTN_BOOK));
 			return;
 		}
 		Appointment a = next.get();
@@ -554,7 +586,7 @@ public class BotService {
 		if (next.isEmpty())
 			return false;
 		next.get().setReminderResponse("YES");
-		reply(t, MessageTexts.reminderConfirmed());
+		reply(t, MessageTexts.reminderConfirmed(t.lang()));
 		resolved(t);
 		return true;
 	}
@@ -569,27 +601,28 @@ public class BotService {
 			handoff(t, "Asked about fees");
 			return;
 		}
-		String body = "Consultation fees: "
-				+ list.stream().map(d -> d.displayName() + " ₹" + d.getFee()).collect(Collectors.joining(", ")) + ".";
-		reply(t, body, List.of(MessageTexts.BTN_BOOK));
+		String body = MessageTexts.fees(t.lang(),
+				list.stream().map(d -> d.displayName() + " ₹" + d.getFee()).collect(Collectors.joining(", ")));
+		reply(t, body, buttons(t, MessageTexts.BTN_BOOK));
 	}
 
 	private void replyHours(Turn t) {
 		LocalDate today = LocalDate.now();
 		List<Doctor> list = doctors.findByClinicIdAndActiveTrueOrderByNameAsc(t.clinic().getId());
-		StringBuilder sb = new StringBuilder("Today's timings:\n");
+		StringBuilder sb = new StringBuilder(MessageTexts.hoursHeader(t.lang())).append("\n");
 		for (Doctor d : list) {
 			List<DoctorSession> ss = sessions.findByDoctorIdAndDayOfWeekOrderByStartTimeAsc(d.getId(),
 					today.getDayOfWeek());
 			sb.append(d.displayName()).append(": ");
 			if (ss.isEmpty())
-				sb.append("not in today");
+				sb.append(MessageTexts.notInToday(t.lang()));
 			else
-				sb.append(ss.stream().map(s -> Fmt.time(s.getStartTime()) + " to " + Fmt.time(s.getEndTime()))
+				sb.append(ss.stream()
+						.map(s -> MessageTexts.timeRange(t.lang(), Fmt.time(s.getStartTime()), Fmt.time(s.getEndTime())))
 						.collect(Collectors.joining(", ")));
 			sb.append("\n");
 		}
-		reply(t, sb.toString().trim(), List.of(MessageTexts.BTN_BOOK));
+		reply(t, sb.toString().trim(), buttons(t, MessageTexts.BTN_BOOK));
 	}
 
 	private void replyAddress(Turn t) {
@@ -603,7 +636,7 @@ public class BotService {
 			where += " (" + c.getLandmark().trim() + ")";
 		if (c.getCity() != null && !c.getCity().isBlank() && !where.toLowerCase().contains(c.getCity().toLowerCase()))
 			where += ", " + c.getCity();
-		reply(t, c.getName() + " is at " + where + ". Would you like to book a visit?", List.of(MessageTexts.BTN_BOOK));
+		reply(t, MessageTexts.address(t.lang(), c.getName(), where), buttons(t, MessageTexts.BTN_BOOK));
 	}
 
 	// =====================================================================
@@ -641,8 +674,9 @@ public class BotService {
 			return false;
 
 		Conversation conv = outbound.conversationFor(clinic.getId(), patient.getId());
+		String lang = MessageTexts.lang(clinic, patient, conv);
 		Map<String, String> opts = new LinkedHashMap<>();
-		picks.forEach(s -> opts.put(Fmt.relativeDay(s.toLocalDate()) + " " + Fmt.time(s), s.toString()));
+		picks.forEach(s -> opts.put(MessageTexts.relativeDay(lang, s.toLocalDate()) + " " + Fmt.time(s), s.toString()));
 		Map<String, Object> ctx = new LinkedHashMap<>();
 		ctx.put("purpose", "BOOK");
 		ctx.put("source", "followup");
@@ -655,10 +689,10 @@ public class BotService {
 
 		List<String> labels = new ArrayList<>(opts.keySet());
 		List<String> buttons = new ArrayList<>(labels);
-		buttons.add(MessageTexts.BTN_ANOTHER_DAY);
+		buttons.add(MessageTexts.btn(lang, MessageTexts.BTN_ANOTHER_DAY));
 		outbound.send(clinic, patient,
 				Outgoing.template(
-						MessageTexts.followUpDue(d, f.getTitle(), labels.get(0),
+						MessageTexts.followUpDue(lang, d, f.getTitle(), labels.get(0),
 								labels.size() > 1 ? labels.get(1) : null),
 						buttons, com.siletry.messaging.gateway.WhatsAppGateway.TemplateMessage
 								.of(TemplateCatalog.FOLLOWUP_DUE.name(), f.getTitle(), d.displayName())));
@@ -674,7 +708,7 @@ public class BotService {
 	void handoff(Turn t, String reason) {
 		clearStep(t.conv());
 		if (t.conv().getState() != ConversationState.NEEDS_YOU) {
-			reply(t, MessageTexts.handedOff());
+			reply(t, MessageTexts.handedOff(t.lang()));
 		}
 		markNeedsYou(t, reason);
 	}
@@ -769,6 +803,51 @@ public class BotService {
 		return "conv:" + c.getId();
 	}
 
+	private static List<String> buttons(Turn t, String... englishLabels) {
+		return Arrays.stream(englishLabels).map(b -> MessageTexts.btn(t.lang(), b)).toList();
+	}
+
+	/** "yes", "Yes!", "haan ji", "ठीक है": the whole message is a yes. */
+	static boolean isYes(String lower) {
+		String s = lower.replaceAll("[^\\p{L}\\p{M}\\p{N}' ]", " ").trim().replaceAll("\\s+", " ");
+		return !s.isEmpty() && YES.matcher(s).matches();
+	}
+
+	/** A typed day name ("monday", "somvar", "सोमवार") matched to one of the offered dates. */
+	static LocalDate weekdayIn(String lower, Map<String, String> options) {
+		for (var e : WEEKDAYS.entrySet()) {
+			if (!Pattern.compile("(?<![\\p{L}\\p{M}])" + Pattern.quote(e.getKey()) + "(?![\\p{L}\\p{M}])")
+					.matcher(lower).find())
+				continue;
+			for (String v : options.values()) {
+				try {
+					LocalDate d = LocalDate.parse(v);
+					if (d.getDayOfWeek() == e.getValue())
+						return d;
+				} catch (Exception ignored) {
+					// not a date option
+				}
+			}
+		}
+		return null;
+	}
+
+	private static Map<String, java.time.DayOfWeek> weekdays() {
+		Map<String, java.time.DayOfWeek> m = new LinkedHashMap<>();
+		Object[][] rows = { { java.time.DayOfWeek.MONDAY, "monday", "mon", "somvar", "somwar", "सोमवार" },
+				{ java.time.DayOfWeek.TUESDAY, "tuesday", "tue", "tues", "mangalvar", "mangalwar", "मंगलवार" },
+				{ java.time.DayOfWeek.WEDNESDAY, "wednesday", "wed", "budhvar", "budhwar", "बुधवार" },
+				{ java.time.DayOfWeek.THURSDAY, "thursday", "thu", "thurs", "guruvar", "guruwar", "brihaspativar",
+						"गुरुवार", "बृहस्पतिवार" },
+				{ java.time.DayOfWeek.FRIDAY, "friday", "fri", "shukravar", "shukrawar", "शुक्रवार" },
+				{ java.time.DayOfWeek.SATURDAY, "saturday", "sat", "shanivar", "shaniwar", "शनिवार" },
+				{ java.time.DayOfWeek.SUNDAY, "sunday", "sun", "ravivar", "raviwar", "itwar", "रविवार", "इतवार" } };
+		for (Object[] r : rows)
+			for (int i = 1; i < r.length; i++)
+				m.put((String) r[i], (java.time.DayOfWeek) r[0]);
+		return m;
+	}
+
 	private static String summarize(String text) {
 		String s = text.replaceAll("\\s+", " ").trim();
 		return s.length() > 80 ? s.substring(0, 77) + "..." : s;
@@ -805,12 +884,13 @@ public class BotService {
 	}
 
 	private static String norm(String s) {
-		return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{N}]", "");
+		return s.toLowerCase(Locale.ROOT).replaceAll("[^\\p{L}\\p{M}\\p{N}]", "");
 	}
 
 	private static Pattern words(String... ws) {
 		String alt = Arrays.stream(ws).map(Pattern::quote).collect(Collectors.joining("|"));
-		return Pattern.compile("(?<![\\p{L}\\p{N}])(" + alt + ")(?![\\p{L}\\p{N}])", Pattern.CASE_INSENSITIVE);
+		return Pattern.compile("(?<![\\p{L}\\p{M}\\p{N}])(" + alt + ")(?![\\p{L}\\p{M}\\p{N}])",
+				Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 	}
 
 	// ----- step state -----

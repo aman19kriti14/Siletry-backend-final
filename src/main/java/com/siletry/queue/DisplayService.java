@@ -66,7 +66,8 @@ public class DisplayService {
 
     /** FULL → "Ramesh Kumar", SHORT → "Ramesh K.", TOKEN → null. */
     static String displayName(String name, String mode) {
-        if (name == null || name.isBlank() || "TOKEN".equals(mode)) return null;
+        // A name that's really a phone number never goes on the waiting-room screen
+        if (name == null || name.isBlank() || "TOKEN".equals(mode) || com.siletry.common.Phone.looksLikePhone(name)) return null;
         String clean = name.trim().replaceAll("\\s+", " ");
         if ("FULL".equals(mode)) return clean;
         String[] parts = clean.split(" ");

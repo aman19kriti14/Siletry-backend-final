@@ -5,6 +5,8 @@ import com.siletry.appointment.AppointmentService;
 import com.siletry.appointment.BookedBy;
 import com.siletry.auth.CurrentUser;
 import com.siletry.common.ApiException;
+import com.siletry.common.Phone;
+import com.siletry.patient.Patient;
 import com.siletry.patient.PatientService;
 import com.siletry.queue.QueueDtos.*;
 import jakarta.validation.Valid;
@@ -59,13 +61,37 @@ public class QueueController {
 	public AppointmentRow walkIn(@Valid @RequestBody WalkInRequest req) {
 		Long clinicId = CurrentUser.clinicId();
 		Long patientId = req.patientId();
+		String name = req.name() == null ? "" : req.name().trim();
+		String visitorName = null;
 		if (patientId == null) {
-			if (req.phone() == null || req.phone().isBlank())
-				throw ApiException.badRequest("Phone number is required for a new patient");
-			patientId = patients.findOrCreate(clinicId, req.phone(), req.name(), true).getId();
+			boolean hasPhone = req.phone() != null && !req.phone().isBlank();
+			if (!hasPhone) {
+				// No phone: still gets a token. Queued under the clinic's shared no-phone record.
+				if (name.isEmpty())
+					throw ApiException.badRequest("Enter the patient's name");
+				patientId = patients.noPhonePatient(clinicId).getId();
+				visitorName = name;
+			} else {
+				if (!Phone.isValidIndianMobile(req.phone()))
+					throw ApiException.badRequest("Enter a 10-digit mobile number, or leave it empty if they have no phone");
+				Patient p = patients.findOrCreate(clinicId, req.phone(), name, true);
+				// Same phone, different person (family phone): keep the record, call out the right name
+				if (!name.isEmpty() && !sameName(p.getName(), name))
+					visitorName = name;
+				patientId = p.getId();
+			}
 		}
 		return appointments.row(queue.walkIn(clinicId, patientId, req.doctorId(), req.reason(),
-				Boolean.TRUE.equals(req.emergency()), BookedBy.WALK_IN, "front-desk", CurrentUser.userId()));
+				Boolean.TRUE.equals(req.emergency()), BookedBy.WALK_IN, "front-desk", CurrentUser.userId(),
+				visitorName));
+	}
+
+	static boolean sameName(String a, String b) {
+		if (a == null || b == null)
+			return false;
+		String x = a.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{M}]", "");
+		String y = b.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{M}]", "");
+		return x.equals(y) || (!x.isEmpty() && !y.isEmpty() && (x.startsWith(y) || y.startsWith(x)));
 	}
 
 	@PostMapping("/appointments/{id}/done")

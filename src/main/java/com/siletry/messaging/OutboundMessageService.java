@@ -62,8 +62,10 @@ public class OutboundMessageService {
         });
     }
 
+    /** Returns null, and stores nothing, for walk-ins with no phone. */
     @Transactional
     public Message send(Clinic clinic, Patient patient, Outgoing out) {
+        if (com.siletry.common.Phone.isNone(patient.getPhone())) return null;
         Conversation conv = conversationFor(clinic.getId(), patient.getId());
         WhatsAppGateway gateway = router.forClinic(clinic);
         WhatsAppGateway.WaAccount from = router.accountFor(clinic);

@@ -89,6 +89,24 @@ public class PatientService {
 		return patients.save(p);
 	}
 
+	/**
+	 * The one record per clinic that walk-ins without a phone are queued under. Their
+	 * own name goes on the appointment (visitor name). Nothing is ever sent to it.
+	 */
+	@Transactional
+	public Patient noPhonePatient(Long clinicId) {
+		return patients.findByClinicIdAndPhone(clinicId, Phone.NONE).orElseGet(() -> {
+			Clinic clinic = clinics.findByIdForUpdate(clinicId).orElseThrow(() -> ApiException.notFound("Clinic"));
+			Patient p = new Patient();
+			p.setClinicId(clinicId);
+			p.setPhone(Phone.NONE);
+			p.setName("Walk-in (no phone)");
+			p.setPatientNo(clinic.getNextPatientNo());
+			clinic.setNextPatientNo(clinic.getNextPatientNo() + 1);
+			return patients.save(p);
+		});
+	}
+
 	@Transactional
 	public PatientProfile create(CreatePatientRequest req) {
 		Long clinicId = CurrentUser.clinicId();

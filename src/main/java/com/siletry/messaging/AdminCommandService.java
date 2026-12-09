@@ -193,12 +193,14 @@ public class AdminCommandService {
         }
 
         Patient p = patients.findOrCreate(clinicId, mobile, name, true);
+        // Family phone: same number, different person. Keep the record, call out the right name.
+        String visitor = com.siletry.queue.QueueController.sameName(p.getName(), name) ? null : name;
         Appointment a = queue.walkIn(clinicId, p.getId(), d.getId(), null, emergency, BookedBy.WALK_IN,
-                "whatsapp-desk", null);
+                "whatsapp-desk", null, visitor);
         int ahead = queue.view(clinicId, d.getId()).waiting().stream()
                 .filter(e -> e.appointmentId().equals(a.getId())).findFirst()
                 .map(e -> e.position() - 1).orElse(0);
-        return send(phone, "✅ Token #" + a.getTokenNumber() + " – " + p.getName() + " for " + d.displayName() + ". "
+        return send(phone, "✅ Token #" + a.getTokenNumber() + " – " + a.nameFor(p.getName()) + " for " + d.displayName() + ". "
                 + (ahead == 0 ? "Next in line." : ahead + " ahead."), List.of(MessageTexts.BTN_CALL_NEXT));
     }
 

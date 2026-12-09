@@ -48,7 +48,7 @@ import java.util.Set;
 public class InboundMessageService {
 
     private static final Logger log = LoggerFactory.getLogger(InboundMessageService.class);
-    private static final Set<String> STOP_WORDS = Set.of("stop", "unsubscribe", "stop messages");
+    private static final Set<String> STOP_WORDS = Set.of("stop", "unsubscribe", "stop messages", "band karo", "बंद करो");
 
     private final ClinicRepository clinics;
     private final PatientService patients;
@@ -135,7 +135,11 @@ public class InboundMessageService {
 
         String lang = Language.detect(text);
         if (lang != null) {
-            conv.setLanguage(lang);
+            // A Hindi speaker who types "ok" or "yes" is still a Hindi speaker: only a real
+            // English sentence switches the chat back to English.
+            boolean shortEnglishReply = Language.ENGLISH.equals(lang) && Language.HINDI.equals(conv.getLanguage())
+                    && text.trim().split("\\s+").length < 3;
+            if (!shortEnglishReply) conv.setLanguage(lang);
             if (patient.getPreferredLanguage() == null) patient.setPreferredLanguage(lang);
         }
 
@@ -175,7 +179,7 @@ public class InboundMessageService {
         // STOP
         if (STOP_WORDS.contains(text.toLowerCase(Locale.ROOT))) {
             patient.setOptedOut(true);
-            outbound.send(clinic, patient, Outgoing.bot(MessageTexts.optedOut()));
+            outbound.send(clinic, patient, Outgoing.bot(MessageTexts.optedOut(MessageTexts.lang(clinic, patient, conv))));
             conv.setState(ConversationState.HANDLED);
             return;
         }
@@ -222,7 +226,7 @@ public class InboundMessageService {
                 conv.setHandoffReason("Siletry couldn't answer this automatically: " + OutboundMessageService.preview(s.text()));
                 conv.setBotStep(null);
                 conv.setBotContext(null);
-                outbound.send(clinic, patient, Outgoing.bot(MessageTexts.handedOff()));
+                outbound.send(clinic, patient, Outgoing.bot(MessageTexts.handedOff(MessageTexts.lang(clinic, patient, conv))));
                 return clinic.getName();
             });
         } catch (Exception e) {
@@ -242,7 +246,8 @@ public class InboundMessageService {
         conv.setBotContext(null);
 
         outbound.send(clinic, patient, Outgoing.bot(
-                kind == EmergencyDetector.Kind.CRISIS ? MessageTexts.crisis() : MessageTexts.emergency()));
+                kind == EmergencyDetector.Kind.CRISIS ? MessageTexts.crisis(MessageTexts.lang(clinic, patient, conv))
+                        : MessageTexts.emergency(MessageTexts.lang(clinic, patient, conv))));
 
         // Flag today's visit, if any
         LocalDateTime dayStart = LocalDate.now().atStartOfDay();

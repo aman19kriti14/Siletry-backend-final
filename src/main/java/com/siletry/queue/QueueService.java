@@ -79,6 +79,13 @@ public class QueueService {
 	@Transactional(noRollbackFor = ApiException.class)
 	public Appointment walkIn(Long clinicId, Long patientId, Long doctorId, String reason, boolean emergency,
 			BookedBy bookedBy, String source, Long userId) {
+		return walkIn(clinicId, patientId, doctorId, reason, emergency, bookedBy, source, userId, null);
+	}
+
+	/** visitorName: who actually came, when it isn't the patient on file (shared family phone, no phone). */
+	@Transactional(noRollbackFor = ApiException.class)
+	public Appointment walkIn(Long clinicId, Long patientId, Long doctorId, String reason, boolean emergency,
+			BookedBy bookedBy, String source, Long userId, String visitorName) {
 		Doctor d = doctors.findByIdAndClinicId(doctorId, clinicId).orElseThrow(() -> ApiException.notFound("Doctor"));
 		patients.findByIdAndClinicId(patientId, clinicId).orElseThrow(() -> ApiException.notFound("Patient"));
 		LocalDateTime now = LocalDateTime.now().withSecond(0).withNano(0);
@@ -96,6 +103,8 @@ public class QueueService {
 		a.setFeeAtBooking(d.getFee());
 		a.setRemindEveningBefore(false);
 		a.setCreatedByUserId(userId);
+		if (visitorName != null && !visitorName.isBlank())
+			a.setVisitorName(visitorName.trim().replaceAll("\\s+", " "));
 		a.setStatus(AppointmentStatus.CONFIRMED);
 		appointments.save(a);
 		enqueue(a);
@@ -283,7 +292,7 @@ public class QueueService {
 	}
 
 	private QueueEntry entry(Appointment a, Patient p, int position, int eta, LocalDateTime now) {
-		return new QueueEntry(a.getId(), a.getTokenNumber(), a.getPatientId(), p == null ? null : p.getName(),
+		return new QueueEntry(a.getId(), a.getTokenNumber(), a.getPatientId(), a.nameFor(p == null ? null : p.getName()),
 				p == null ? null : Phone.pretty(p.getPhone()), a.getReason(), a.getStatus(), a.isEmergency(),
 				a.getBookedBy(), a.getBookedBy() == BookedBy.WALK_IN ? null : a.getStartAt(), a.getCheckedInAt(),
 				position, eta, a.getCheckedInAt() == null ? 0 : Duration.between(a.getCheckedInAt(), now).toMinutes());

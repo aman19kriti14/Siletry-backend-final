@@ -126,7 +126,7 @@ public class AppointmentService {
         Doctor d = doctors.findByIdAndClinicId(doctorId, clinicId).orElseThrow(() -> ApiException.notFound("Doctor"));
         String lang = patientId == null ? "en"
                 : patients.findByIdAndClinicId(patientId, clinicId).map(Patient::getPreferredLanguage).orElse("en");
-        return new ConfirmationPreview(MessageTexts.booked(clinic, d, startAt), lang == null ? "en" : lang);
+        return new ConfirmationPreview(MessageTexts.booked(lang, clinic, d, startAt), lang == null ? "en" : lang);
     }
 
     @Transactional
@@ -176,7 +176,7 @@ public class AppointmentService {
             Patient p = pmap.get(a.getPatientId());
             Doctor d = dmap.get(a.getDoctorId());
             return new AppointmentRow(a.getId(), a.getStartAt(), a.getEndAt(), Fmt.time(a.getStartAt()),
-                    a.getPatientId(), p == null ? null : p.getName(), p == null ? null : Phone.pretty(p.getPhone()),
+                    a.getPatientId(), a.nameFor(p == null ? null : p.getName()), p == null ? null : Phone.pretty(p.getPhone()),
                     a.getReason(), a.getDoctorId(), d == null ? null : d.shortName(),
                     a.getBookedBy(), a.getStatus(), a.isEmergency(), a.getTokenNumber(), a.getFrontDeskNote(),
                     a.getSource(), convByPatient.get(a.getPatientId()), a.getReminderResponse());

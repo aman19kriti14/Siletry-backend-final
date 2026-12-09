@@ -26,21 +26,26 @@ public class NotificationService {
 	private final ClinicRepository clinics;
 	private final PatientRepository patients;
 	private final DoctorRepository doctors;
+	private final ConversationRepository conversations;
 
 	public NotificationService(OutboundMessageService outbound, ClinicRepository clinics, PatientRepository patients,
-			DoctorRepository doctors) {
+			DoctorRepository doctors, ConversationRepository conversations) {
 		this.outbound = outbound;
 		this.clinics = clinics;
 		this.patients = patients;
 		this.doctors = doctors;
+		this.conversations = conversations;
 	}
 
-	private record Ctx(Clinic clinic, Patient patient, Doctor doctor) {
+	private record Ctx(Clinic clinic, Patient patient, Doctor doctor, String lang) {
 	}
 
 	private Ctx ctx(Appointment a) {
-		return new Ctx(clinics.findById(a.getClinicId()).orElseThrow(),
-				patients.findById(a.getPatientId()).orElseThrow(), doctors.findById(a.getDoctorId()).orElseThrow());
+		Clinic clinic = clinics.findById(a.getClinicId()).orElseThrow();
+		Patient patient = patients.findById(a.getPatientId()).orElseThrow();
+		Conversation conv = conversations.findByClinicIdAndPatientId(clinic.getId(), patient.getId()).orElse(null);
+		return new Ctx(clinic, patient, doctors.findById(a.getDoctorId()).orElseThrow(),
+				MessageTexts.lang(clinic, patient, conv));
 	}
 
 	private static TemplateMessage t(TemplateCatalog.Spec spec, String... params) {
@@ -51,7 +56,7 @@ public class NotificationService {
 	public void bookingConfirmed(Appointment a) {
 		Ctx c = ctx(a);
 		outbound.send(c.clinic(), c.patient(),
-				Outgoing.template(MessageTexts.booked(c.clinic(), c.doctor(), a.getStartAt()), List.of(),
+				Outgoing.template(MessageTexts.booked(c.lang(), c.clinic(), c.doctor(), a.getStartAt()), List.of(),
 						t(TemplateCatalog.BOOKING_CONFIRMED, c.doctor().displayName(), Fmt.when(a.getStartAt()),
 								c.clinic().locationLine())));
 	}
@@ -60,7 +65,7 @@ public class NotificationService {
 	public void rescheduled(Appointment a) {
 		Ctx c = ctx(a);
 		outbound.send(c.clinic(), c.patient(),
-				Outgoing.template(MessageTexts.rescheduled(c.clinic(), c.doctor(), a.getStartAt()), List.of(),
+				Outgoing.template(MessageTexts.rescheduled(c.lang(), c.clinic(), c.doctor(), a.getStartAt()), List.of(),
 						t(TemplateCatalog.APPOINTMENT_RESCHEDULED, c.doctor().displayName(), Fmt.when(a.getStartAt()),
 								c.clinic().locationLine())));
 	}
@@ -69,7 +74,7 @@ public class NotificationService {
 	public void cancelledByClinic(Appointment a, String reason) {
 		Ctx c = ctx(a);
 		outbound.send(c.clinic(), c.patient(),
-				Outgoing.template(MessageTexts.clinicCancelled(c.doctor(), a.getStartAt(), reason), List.of(),
+				Outgoing.template(MessageTexts.clinicCancelled(c.lang(), c.doctor(), a.getStartAt(), reason), List.of(),
 						t(TemplateCatalog.APPOINTMENT_CANCELLED, c.doctor().displayName(), Fmt.when(a.getStartAt()))));
 	}
 
@@ -77,7 +82,7 @@ public class NotificationService {
 	public void reminder(Appointment a) {
 		Ctx c = ctx(a);
 		outbound.send(c.clinic(), c.patient(),
-				Outgoing.template(MessageTexts.reminder(c.clinic(), c.doctor(), a.getStartAt()),
+				Outgoing.template(MessageTexts.reminder(c.lang(), c.clinic(), c.doctor(), a.getStartAt()),
 						List.of(MessageTexts.BTN_YES, MessageTexts.BTN_CHANGE, MessageTexts.BTN_CANCEL),
 						t(TemplateCatalog.APPOINTMENT_REMINDER, c.doctor().displayName(), Fmt.when(a.getStartAt()),
 								c.clinic().locationLine())));
@@ -88,7 +93,7 @@ public class NotificationService {
 		Ctx c = ctx(a);
 		if (!c.clinic().isQueueUpdatesEnabled())
 			return;
-		outbound.send(c.clinic(), c.patient(), Outgoing.template(MessageTexts.checkedIn(a.getTokenNumber(), ahead, eta),
+		outbound.send(c.clinic(), c.patient(), Outgoing.template(MessageTexts.checkedIn(c.lang(), a.getTokenNumber(), ahead, eta),
 				List.of(), t(TemplateCatalog.QUEUE_CHECKED_IN, c.clinic().getName(), "#" + a.getTokenNumber())));
 	}
 
@@ -97,7 +102,7 @@ public class NotificationService {
 		Ctx c = ctx(a);
 		if (!c.clinic().isQueueUpdatesEnabled())
 			return;
-		outbound.send(c.clinic(), c.patient(), Outgoing.template(MessageTexts.comeIn(a.getTokenNumber(), c.doctor()),
+		outbound.send(c.clinic(), c.patient(), Outgoing.template(MessageTexts.comeIn(c.lang(), a.getTokenNumber(), c.doctor()),
 				List.of(), t(TemplateCatalog.QUEUE_YOUR_TURN, "#" + a.getTokenNumber(), c.doctor().displayName())));
 	}
 
@@ -106,7 +111,7 @@ public class NotificationService {
 		Ctx c = ctx(a);
 		if (!c.clinic().isQueueUpdatesEnabled())
 			return;
-		outbound.send(c.clinic(), c.patient(), Outgoing.template(MessageTexts.almostTurn(a.getTokenNumber()), List.of(),
+		outbound.send(c.clinic(), c.patient(), Outgoing.template(MessageTexts.almostTurn(c.lang(), a.getTokenNumber()), List.of(),
 				t(TemplateCatalog.QUEUE_NEXT, "#" + a.getTokenNumber())));
 	}
 
@@ -120,14 +125,14 @@ public class NotificationService {
 		if (!c.clinic().isQueueUpdatesEnabled())
 			return;
 		outbound.send(c.clinic(), c.patient(),
-				Outgoing.template(MessageTexts.missedCall(a.getTokenNumber(), someoneElseIn), List.of(),
+				Outgoing.template(MessageTexts.missedCall(c.lang(), a.getTokenNumber(), someoneElseIn), List.of(),
 						t(TemplateCatalog.QUEUE_NEXT, "#" + a.getTokenNumber())));
 	}
 
 	@Transactional
 	public void delay(Appointment a, int minutes, String note) {
 		Ctx c = ctx(a);
-		outbound.send(c.clinic(), c.patient(), Outgoing.template(MessageTexts.delay(c.doctor(), minutes, note),
+		outbound.send(c.clinic(), c.patient(), Outgoing.template(MessageTexts.delay(c.lang(), c.doctor(), minutes, note),
 				List.of(), t(TemplateCatalog.DOCTOR_DELAY, c.doctor().displayName(), String.valueOf(minutes))));
 	}
 }

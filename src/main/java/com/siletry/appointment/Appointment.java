@@ -49,6 +49,13 @@ public class Appointment extends BaseEntity {
 	@Column(nullable = false)
 	private boolean emergency = false;
 
+	/**
+	 * Who actually came, when it isn't the patient on file. Families often share
+	 * one phone: the son comes in on his father's number.
+	 */
+	@Column(name = "visitor_name", length = 120)
+	private String visitorName;
+
 	@Column(name = "front_desk_note", length = 500)
 	private String frontDeskNote;
 
@@ -117,6 +124,11 @@ public class Appointment extends BaseEntity {
 
 	@Column(name = "created_by_user_id")
 	private Long createdByUserId;
+
+	/** The name to call out and show on the TV: the visitor's if set, else the patient's. */
+	public String nameFor(String patientName) {
+		return visitorName == null || visitorName.isBlank() ? patientName : visitorName;
+	}
 
 	public static String slotKeyFor(Long doctorId, LocalDateTime start) {
 		return doctorId + "|" + start.withSecond(0).withNano(0);

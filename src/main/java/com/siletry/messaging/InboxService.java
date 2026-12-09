@@ -116,6 +116,7 @@ public class InboxService {
         Clinic clinic = clinics.findById(c.getClinicId()).orElseThrow();
         Patient patient = patients.findById(c.getPatientId()).orElseThrow();
         Message m = outbound.send(clinic, patient, Outgoing.staff(text.trim(), CurrentUser.userId()));
+        if (m == null) throw ApiException.badRequest("This patient has no phone number");
         if (m.getStatus() == Message.Status.FAILED) throw ApiException.badRequest(m.getError());
         c.setState(ConversationState.YOU_REPLIED);
         c.setUnreadCount(0);
