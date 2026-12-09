@@ -78,7 +78,7 @@ public class AuthService {
     @Transactional(noRollbackFor = ApiException.class)
     public OtpTicket requestLoginCode(OtpLoginRequest req) {
         AppUser user = findByIdentifier(req.identifier())
-                .orElseThrow(() -> ApiException.notFound("No account with this email or mobile. Check it, or create an account"));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No account with this email or mobile. Check it, or create an account."));
         return otp.send(user.getPhone(), user.getEmail(), OtpCode.Purpose.LOGIN, String.valueOf(user.getId()));
     }
 
@@ -158,7 +158,7 @@ public class AuthService {
     @Transactional(noRollbackFor = ApiException.class)
     public OtpTicket forgotPassword(ForgotPasswordRequest req) {
         AppUser user = findByIdentifier(req.identifier())
-                .orElseThrow(() -> ApiException.notFound("No account with this email or mobile. Check it, or create an account."));
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "No account with this email or mobile. Check it, or create an account."));
         return otp.send(user.getPhone(), user.getEmail(), OtpCode.Purpose.RESET_PASSWORD, String.valueOf(user.getId()));
     }
 
