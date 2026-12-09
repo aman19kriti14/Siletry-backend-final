@@ -104,15 +104,25 @@ public class AuthService {
 
     @Transactional(noRollbackFor = ApiException.class)
     public OtpTicket startSignup(SignupStartRequest req) {
-        if (users.existsByEmailIgnoreCase(req.email().trim())) {
+        String email = req.email().trim().toLowerCase();
+        if (users.existsByEmailIgnoreCase(email)) {
             throw ApiException.conflict("An account with this email already exists. Sign in instead.");
         }
+        if (!Phone.isValidIndianMobile(req.phone())) {
+            throw ApiException.badRequest("Enter your 10-digit mobile number");
+        }
         String phone = Phone.normalize(req.phone());
-        if (phone != null && !users.findByPhoneAndActiveTrue(phone).isEmpty()) {
+        if (!users.findByPhoneAndActiveTrue(phone).isEmpty()) {
             throw ApiException.conflict("This mobile number already has an account. Sign in instead.");
         }
+        if (req.password() == null || req.password().length() < 8) {
+            throw ApiException.badRequest("Choose a password of at least 8 characters");
+        }
+        // Hash now: the pending signup sits in the database until the code is verified
+        PendingSignup pending = new PendingSignup(req.name().trim(), email, phone, req.clinicName().trim(),
+                req.doctorCount(), encoder.encode(req.password()));
         try {
-            return otp.send(phone, OtpCode.Purpose.SIGNUP, mapper.writeValueAsString(req));
+            return otp.send(phone, OtpCode.Purpose.SIGNUP, mapper.writeValueAsString(pending));
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -123,19 +133,58 @@ public class AuthService {
     @Transactional(noRollbackFor = ApiException.class)
     public AuthResponse verifySignup(OtpVerifyRequest req) {
         OtpCode o = otp.verify(req.ticket(), req.code(), OtpCode.Purpose.SIGNUP);
-        SignupStartRequest form;
+        PendingSignup form;
         try {
-            form = mapper.readValue(o.getPayload(), SignupStartRequest.class);
+            form = mapper.readValue(o.getPayload(), PendingSignup.class);
         } catch (Exception e) {
             throw ApiException.badRequest("Start signup again");
         }
-        if (users.existsByEmailIgnoreCase(form.email().trim())) {
+        if (form.email() == null || form.passwordHash() == null) throw ApiException.badRequest("Start signup again");
+        if (users.existsByEmailIgnoreCase(form.email())) {
             throw ApiException.conflict("An account with this email already exists. Sign in instead.");
         }
+        if (!users.findByPhoneAndActiveTrue(o.getPhone()).isEmpty()) {
+            throw ApiException.conflict("This mobile number already has an account. Sign in instead.");
+        }
         Clinic clinic = newClinic(form.clinicName(), form.doctorCount());
-        // No password yet: they sign in with WhatsApp codes, or set one in Settings
+        clinic.setPhone(o.getPhone());
         AppUser owner = newOwner(clinic, form.name(), form.email(), o.getPhone(), null);
-        return response(owner, clinic, true);
+        owner.setPasswordHash(form.passwordHash());
+        return response(owner, clinic, !Boolean.FALSE.equals(req.remember()));
+    }
+
+    // ------------------------------------------------------------------
+    // Forgot password: code on WhatsApp, then a new password
+    // ------------------------------------------------------------------
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public OtpTicket forgotPassword(ForgotPasswordRequest req) {
+        AppUser user = findByIdentifier(req.identifier())
+                .orElseThrow(() -> ApiException.notFound("No account with this email or mobile. Check it, or create an account."));
+        if (user.getPhone() == null) {
+            throw ApiException.badRequest("There's no mobile number on this login. Ask the clinic owner to reset your password in Settings → Staff.");
+        }
+        return otp.send(user.getPhone(), OtpCode.Purpose.RESET_PASSWORD, String.valueOf(user.getId()));
+    }
+
+    @Transactional(noRollbackFor = ApiException.class)
+    public AuthResponse resetPassword(ResetPasswordRequest req) {
+        OtpCode o = otp.verify(req.ticket(), req.code(), OtpCode.Purpose.RESET_PASSWORD);
+        AppUser user = users.findById(Long.valueOf(o.getPayload())).filter(AppUser::isActive)
+                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "This account is no longer active"));
+        user.setPasswordHash(encoder.encode(req.newPassword()));
+        Clinic clinic = clinics.findById(user.getClinicId()).orElseThrow(() -> ApiException.notFound("Clinic"));
+        return response(user, clinic, !Boolean.FALSE.equals(req.remember()));
+    }
+
+    /** Owner sets a new password for a staff login (receptionists often have no WhatsApp on file). */
+    @Transactional
+    public UserView resetStaffPassword(Long id, String newPassword) {
+        CurrentUser.requireOwner();
+        if (newPassword == null || newPassword.length() < 8) throw ApiException.badRequest("Password must be at least 8 characters");
+        AppUser u = users.findByIdAndClinicId(id, CurrentUser.clinicId()).orElseThrow(() -> ApiException.notFound("User"));
+        u.setPasswordHash(encoder.encode(newPassword));
+        return UserView.of(u);
     }
 
     // ------------------------------------------------------------------
@@ -209,7 +258,6 @@ public class AuthService {
     private Clinic newClinic(String name, Integer doctorCount) {
         Clinic clinic = new Clinic();
         clinic.setName(name.trim());
-        clinic.setCity("Bengaluru");
         clinic.setDoctorCountHint(doctorCount);
         clinic.setOnboardingStep(1);
         clinic.setReplyLanguages("en");

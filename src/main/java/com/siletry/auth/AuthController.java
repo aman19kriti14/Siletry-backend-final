@@ -55,6 +55,18 @@ public class AuthController {
         return auth.resend(req);
     }
 
+    /** Forgot password, step 1: code on WhatsApp. */
+    @PostMapping("/auth/password/forgot")
+    public OtpTicket forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
+        return auth.forgotPassword(req);
+    }
+
+    /** Forgot password, step 2: code + new password. Signs them in. */
+    @PostMapping("/auth/password/reset")
+    public AuthResponse resetPassword(@Valid @RequestBody ResetPasswordRequest req) {
+        return auth.resetPassword(req);
+    }
+
     @GetMapping("/auth/me")
     public AuthResponse me() {
         return auth.me();
@@ -79,6 +91,11 @@ public class AuthController {
     @PostMapping("/staff")
     public UserView createStaff(@Valid @RequestBody CreateStaffRequest req) {
         return auth.createStaff(req);
+    }
+
+    @PostMapping("/staff/{id}/password")
+    public UserView resetStaffPassword(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        return auth.resetStaffPassword(id, body.get("password"));
     }
 
     @PostMapping("/staff/{id}/deactivate")

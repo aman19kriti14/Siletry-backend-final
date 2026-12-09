@@ -42,7 +42,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/auth/signup", "/api/auth/signup/start", "/api/auth/signup/verify",
-                                "/api/auth/login", "/api/auth/otp/request", "/api/auth/otp/verify", "/api/auth/otp/resend").permitAll()
+                                "/api/auth/login", "/api/auth/otp/request", "/api/auth/otp/verify", "/api/auth/otp/resend",
+                                "/api/auth/password/forgot", "/api/auth/password/reset").permitAll()
                         .requestMatchers("/api/webhooks/**").permitAll()
                         // Website demo form (rate-limited) and team ops API (guarded by OPS_API_KEY in the controller)
                         .requestMatchers(HttpMethod.POST, "/api/public/leads").permitAll()

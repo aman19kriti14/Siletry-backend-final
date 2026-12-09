@@ -35,7 +35,18 @@ public final class AuthDtos {
             @NotBlank @Email String email,
             @NotBlank String phone,
             @NotBlank String clinicName,
-            @Min(1) @Max(50) Integer doctorCount) {}
+            @Min(1) @Max(50) Integer doctorCount,
+            @Size(min = 8, max = 100, message = "Password must be at least 8 characters") String password) {}
+
+    /** What's kept with the signup code until it's verified. Never holds the plain password. */
+    public record PendingSignup(String name, String email, String phone, String clinicName, Integer doctorCount,
+                                String passwordHash) {}
+
+    public record ForgotPasswordRequest(@NotBlank String identifier) {}
+
+    public record ResetPasswordRequest(@NotBlank String ticket, @NotBlank String code,
+                                       @NotBlank @Size(min = 8, max = 100, message = "Password must be at least 8 characters") String newPassword,
+                                       Boolean remember) {}
 
     public record SetPasswordRequest(String currentPassword, @NotBlank @Size(min = 8) String newPassword) {}
 

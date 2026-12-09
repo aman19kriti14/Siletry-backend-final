@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @Setter
 public class OtpCode {
 
-    public enum Purpose { LOGIN, SIGNUP }
+    public enum Purpose { LOGIN, SIGNUP, RESET_PASSWORD }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -42,7 +42,7 @@ public class OtpCode {
     @Column(name = "consumed_at")
     private LocalDateTime consumedAt;
 
-    /** LOGIN: the user id. SIGNUP: JSON with the signup form. */
+    /** LOGIN / RESET_PASSWORD: the user id. SIGNUP: JSON with the signup form (password already hashed). */
     @Column(columnDefinition = "text")
     private String payload;
 
