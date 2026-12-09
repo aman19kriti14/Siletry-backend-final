@@ -49,6 +49,8 @@ class AuthFlowIntegrationTest {
                 "clinicName", "Test Clinic", "doctorCount", 1, "password", "goodpass1"), status().isOk());
         JsonNode signed = call("/api/auth/signup/verify",
                 Map.of("ticket", t.get("ticket").asText(), "code", t.get("devCode").asText()), status().isOk());
+        assertThat(t.get("channel").asText()).isEqualTo("EMAIL");
+        assertThat(t.get("sentTo").asText()).startsWith("ow").contains("@example.in");
         assertThat(signed.get("token").asText()).isNotBlank();
         // The plain password was never stored with the pending signup
         assertThat(users.findByEmailIgnoreCase(email).orElseThrow().getPasswordHash()).doesNotStartWith("{nopass}");

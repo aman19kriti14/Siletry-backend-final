@@ -6,7 +6,7 @@ import lombok.Setter;
 
 import java.time.LocalDateTime;
 
-/** A one-time code sent on WhatsApp for login or signup. Only the hash is stored. */
+/** A one-time code sent by email and/or WhatsApp for login, signup or a password reset. Only the hash is stored. */
 @Entity
 @Table(name = "otp_code", indexes = @Index(name = "idx_otp_phone", columnList = "phone,created_at"))
 @Getter
@@ -23,8 +23,12 @@ public class OtpCode {
     @Column(nullable = false, unique = true, length = 40)
     private String ticket;
 
+    /** Mobile (digits) the code is for, or "email:<address>" for logins with no mobile. Also the rate-limit key. */
     @Column(nullable = false)
     private String phone;
+
+    /** Email the code was sent to, if any. */
+    private String email;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

@@ -18,8 +18,9 @@ import java.util.HexFormat;
 import java.util.UUID;
 
 /**
- * 6-digit codes on WhatsApp from the central Siletry number.
- * With WHATSAPP_PROVIDER=mock the code is also returned to the client (devCode) so you can test without WhatsApp.
+ * 6-digit codes for signup, login and password resets. Sent by email (Resend) and, once Siletry's own
+ * WhatsApp number is set up, on WhatsApp too. In test setups with neither, DEV_TOOLS=true returns the
+ * code to the client (devCode).
  */
 @Service
 public class OtpService {
@@ -29,58 +30,104 @@ public class OtpService {
     private static final int MAX_ATTEMPTS = 5;
     private static final int MAX_PER_HOUR = 6;
 
-    public record OtpTicket(String ticket, String maskedPhone, int expiresInSeconds, int resendInSeconds, String devCode) {}
+    /** sentTo: where the code went, for the screen ("an•••@clinic.in" / "+91 98450 ••• 45"). channel: EMAIL, WHATSAPP or BOTH. */
+    public record OtpTicket(String ticket, String maskedPhone, int expiresInSeconds, int resendInSeconds, String devCode,
+                            String sentTo, String channel) {}
 
     private final OtpCodeRepository codes;
     private final OutboundMessageService outbound;
     private final GatewayRouter router;
+    private final com.siletry.common.EmailService email;
     private final boolean devTools;
     private final SecureRandom random = new SecureRandom();
 
     public OtpService(OtpCodeRepository codes, OutboundMessageService outbound, GatewayRouter router,
-                      @Value("${siletry.dev-tools}") boolean devTools) {
+                      com.siletry.common.EmailService email, @Value("${siletry.dev-tools}") boolean devTools) {
         this.codes = codes;
         this.outbound = outbound;
         this.router = router;
+        this.email = email;
         this.devTools = devTools;
     }
 
     @Transactional(noRollbackFor = ApiException.class)
     public OtpTicket send(String rawPhone, OtpCode.Purpose purpose, String payload) {
+        return send(rawPhone, null, purpose, payload);
+    }
+
+    /** Sends a code to the email and/or mobile. At least one is needed. */
+    @Transactional(noRollbackFor = ApiException.class)
+    public OtpTicket send(String rawPhone, String toEmail, OtpCode.Purpose purpose, String payload) {
         String phone = Phone.normalize(rawPhone);
-        if (phone == null || phone.length() < 11) throw ApiException.badRequest("Enter a valid mobile number");
+        if (phone != null && phone.length() < 11) phone = null;
+        String mail = toEmail == null || toEmail.isBlank() ? null : toEmail.trim().toLowerCase();
+        if (phone == null && mail == null) throw ApiException.badRequest("Enter a valid email or mobile number");
+        // Rate limits are per mobile (or per email for logins without one)
+        String key = phone != null ? phone : "email:" + mail;
         LocalDateTime now = LocalDateTime.now();
 
-        codes.findFirstByPhoneOrderByCreatedAtDesc(phone).ifPresent(last -> {
+        codes.findFirstByPhoneOrderByCreatedAtDesc(key).ifPresent(last -> {
             long secs = Duration.between(last.getCreatedAt(), now).getSeconds();
             if (secs < RESEND_SECONDS) {
                 throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Please wait " + (RESEND_SECONDS - secs) + " seconds before asking for another code");
             }
         });
-        if (codes.countByPhoneAndCreatedAtAfter(phone, now.minusHours(1)) >= MAX_PER_HOUR) {
+        if (codes.countByPhoneAndCreatedAtAfter(key, now.minusHours(1)) >= MAX_PER_HOUR) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Too many codes requested. Try again in an hour or use your password.");
         }
 
         String code = String.format("%06d", random.nextInt(1_000_000));
         OtpCode o = new OtpCode();
         o.setTicket(UUID.randomUUID().toString());
-        o.setPhone(phone);
+        o.setPhone(key);
+        o.setEmail(mail);
         o.setPurpose(purpose);
         o.setCodeHash(hash(o.getTicket(), code));
         o.setExpiresAt(now.plusMinutes(EXPIRY_MINUTES));
         o.setPayload(payload);
         codes.save(o);
 
-        var sent = outbound.sendLoginCode(phone, code,
-                code + " is your Siletry code. It expires in " + EXPIRY_MINUTES + " minutes. Don't share it with anyone.");
+        boolean byEmail = mail != null && email.send(mail, code + " is your Siletry code",
+                emailText(code, purpose), emailHtml(code, purpose));
+        boolean byWhatsApp = phone != null && router.adminIsReal() && outbound.sendLoginCode(phone, code,
+                code + " is your Siletry code. It expires in " + EXPIRY_MINUTES + " minutes. Don't share it with anyone.").ok();
 
-        // Show the code on screen only in test setups where WhatsApp can't deliver it.
+        // Show the code on screen only in test setups that can't deliver it at all.
         // Never in production: anyone could sign in as anyone.
-        boolean showCode = devTools && !router.adminIsReal();
-        if (!sent.ok() && !showCode) {
-            throw ApiException.badRequest("We couldn't send the code on WhatsApp. Sign in with your password, or try again in a minute.");
+        boolean showCode = devTools && !router.adminIsReal() && !email.isConfigured();
+        if (!byEmail && !byWhatsApp && !showCode) {
+            throw ApiException.badRequest(mail == null
+                    ? "We couldn't send the code. Sign in with your password, or ask the clinic owner to reset it."
+                    : "We couldn't send the code. Check the email address, or try again in a minute.");
         }
-        return new OtpTicket(o.getTicket(), mask(phone), EXPIRY_MINUTES * 60, RESEND_SECONDS, showCode ? code : null);
+        String channel = byEmail && byWhatsApp ? "BOTH" : byWhatsApp ? "WHATSAPP" : "EMAIL";
+        String sentTo = byEmail && byWhatsApp ? com.siletry.common.EmailService.mask(mail) + " and WhatsApp " + mask(phone)
+                : byWhatsApp ? mask(phone) : com.siletry.common.EmailService.mask(mail != null ? mail : "");
+        return new OtpTicket(o.getTicket(), phone == null ? null : mask(phone), EXPIRY_MINUTES * 60, RESEND_SECONDS,
+                showCode ? code : null, sentTo, channel);
+    }
+
+    private static String what(OtpCode.Purpose p) {
+        return switch (p) {
+            case SIGNUP -> "finish creating your Siletry account";
+            case RESET_PASSWORD -> "reset your Siletry password";
+            default -> "sign in to Siletry";
+        };
+    }
+
+    static String emailText(String code, OtpCode.Purpose p) {
+        return "Your code is " + code + "\n\nUse it to " + what(p) + ". It expires in " + EXPIRY_MINUTES
+                + " minutes.\n\nDidn't ask for this? You can ignore this email. Never share this code with anyone.\n\nSiletry";
+    }
+
+    static String emailHtml(String code, OtpCode.Purpose p) {
+        return "<div style=\"font-family:Arial,sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#14201b\">"
+                + "<p style=\"font-size:18px;font-weight:bold;margin:0 0 16px\">Siletry</p>"
+                + "<p style=\"margin:0 0 8px\">Use this code to " + what(p) + ":</p>"
+                + "<p style=\"font-size:34px;font-weight:bold;letter-spacing:6px;margin:8px 0 16px\">" + code + "</p>"
+                + "<p style=\"color:#5b6b64;margin:0 0 8px\">It expires in " + EXPIRY_MINUTES + " minutes.</p>"
+                + "<p style=\"color:#5b6b64;margin:0\">Didn't ask for this? You can ignore this email. Never share this code with anyone.</p>"
+                + "</div>";
     }
 
     /** Sends a fresh code for the same purpose and payload. */
@@ -88,7 +135,8 @@ public class OtpService {
     public OtpTicket resend(String ticket) {
         OtpCode old = codes.findByTicket(ticket).orElseThrow(() -> ApiException.badRequest("That code request has expired. Start again."));
         if (old.getConsumedAt() != null) throw ApiException.badRequest("This code was already used");
-        return send(old.getPhone(), old.getPurpose(), old.getPayload());
+        String phone = old.getPhone() != null && old.getPhone().startsWith("email:") ? null : old.getPhone();
+        return send(phone, old.getEmail(), old.getPurpose(), old.getPayload());
     }
 
     /** Checks the code. Returns the stored request on success. */

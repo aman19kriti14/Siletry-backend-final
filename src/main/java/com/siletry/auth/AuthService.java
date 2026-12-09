@@ -79,10 +79,7 @@ public class AuthService {
     public OtpTicket requestLoginCode(OtpLoginRequest req) {
         AppUser user = findByIdentifier(req.identifier())
                 .orElseThrow(() -> ApiException.notFound("No account with this email or mobile. Check it, or create an account"));
-        if (user.getPhone() == null) {
-            throw ApiException.badRequest("There's no mobile number on this account. Sign in with your password.");
-        }
-        return otp.send(user.getPhone(), OtpCode.Purpose.LOGIN, String.valueOf(user.getId()));
+        return otp.send(user.getPhone(), user.getEmail(), OtpCode.Purpose.LOGIN, String.valueOf(user.getId()));
     }
 
     @Transactional(noRollbackFor = ApiException.class)
@@ -122,7 +119,8 @@ public class AuthService {
         PendingSignup pending = new PendingSignup(req.name().trim(), email, phone, req.clinicName().trim(),
                 req.doctorCount(), encoder.encode(req.password()));
         try {
-            return otp.send(phone, OtpCode.Purpose.SIGNUP, mapper.writeValueAsString(pending));
+            // The code goes to their email, which also proves the address is theirs
+            return otp.send(phone, email, OtpCode.Purpose.SIGNUP, mapper.writeValueAsString(pending));
         } catch (ApiException e) {
             throw e;
         } catch (Exception e) {
@@ -143,12 +141,12 @@ public class AuthService {
         if (users.existsByEmailIgnoreCase(form.email())) {
             throw ApiException.conflict("An account with this email already exists. Sign in instead.");
         }
-        if (!users.findByPhoneAndActiveTrue(o.getPhone()).isEmpty()) {
+        if (!users.findByPhoneAndActiveTrue(form.phone()).isEmpty()) {
             throw ApiException.conflict("This mobile number already has an account. Sign in instead.");
         }
         Clinic clinic = newClinic(form.clinicName(), form.doctorCount());
-        clinic.setPhone(o.getPhone());
-        AppUser owner = newOwner(clinic, form.name(), form.email(), o.getPhone(), null);
+        clinic.setPhone(form.phone());
+        AppUser owner = newOwner(clinic, form.name(), form.email(), form.phone(), null);
         owner.setPasswordHash(form.passwordHash());
         return response(owner, clinic, !Boolean.FALSE.equals(req.remember()));
     }
@@ -161,10 +159,7 @@ public class AuthService {
     public OtpTicket forgotPassword(ForgotPasswordRequest req) {
         AppUser user = findByIdentifier(req.identifier())
                 .orElseThrow(() -> ApiException.notFound("No account with this email or mobile. Check it, or create an account."));
-        if (user.getPhone() == null) {
-            throw ApiException.badRequest("There's no mobile number on this login. Ask the clinic owner to reset your password in Settings → Staff.");
-        }
-        return otp.send(user.getPhone(), OtpCode.Purpose.RESET_PASSWORD, String.valueOf(user.getId()));
+        return otp.send(user.getPhone(), user.getEmail(), OtpCode.Purpose.RESET_PASSWORD, String.valueOf(user.getId()));
     }
 
     @Transactional(noRollbackFor = ApiException.class)
