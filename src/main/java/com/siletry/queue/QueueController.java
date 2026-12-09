@@ -86,7 +86,8 @@ public class QueueController {
 				visitorName));
 	}
 
-	static boolean sameName(String a, String b) {
+	/** Same person? "Ramesh Kumar" and "ramesh" match; "Suresh" doesn't. */
+	public static boolean sameName(String a, String b) {
 		if (a == null || b == null)
 			return false;
 		String x = a.toLowerCase(java.util.Locale.ROOT).replaceAll("[^\\p{L}\\p{M}]", "");
